@@ -1,0 +1,259 @@
+﻿<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>PUERTA DE LA MUERTE - REMASTERED</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
+
+        body, html { margin: 0; padding: 0; width: 100%; height: 100%; background: #000; color: #fff; font-family: 'Press Start 2P', cursive; overflow: hidden; }
+
+        /* --- ESCENARIO DE FONDO (PARED OXIDADA Y SUCIA) --- */
+        #game-container {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            background: 
+                radial-gradient(circle, transparent 20%, rgba(0,0,0,0.8) 90%),
+                url('https://www.transparenttextures.com/patterns/dark-matter.png'), /* Textura de suciedad */
+                linear-gradient(to bottom, #2c2c2c, #1a1a1a);
+            background-color: #1a1a1a;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            border: 15px solid #000;
+            box-sizing: border-box;
+        }
+
+        /* --- CORTINAS TEATRALES (Imagen 1) --- */
+        .curtain {
+            position: absolute;
+            top: 0; width: 150px; height: 100%;
+            background: repeating-linear-gradient(90deg, #053505 0px, #0a4d0a 30px, #052505 60px);
+            box-shadow: 0 0 50px #000;
+            z-index: 5;
+        }
+        .curtain-left { left: 0; border-right: 5px solid #000; }
+        .curtain-right { right: 0; border-left: 5px solid #000; }
+
+        .screen { display: none; width: 100%; height: 100%; flex-direction: column; align-items: center; justify-content: center; z-index: 10; }
+        .active { display: flex; }
+
+        /* --- TÍTULO SANGRIENTO --- */
+        .title-main {
+            font-size: 60px;
+            color: #bc0000;
+            text-align: center;
+            line-height: 1.1;
+            text-shadow: 8px 8px 0px #000, 0 0 30px rgba(255,0,0,0.5);
+            margin-bottom: 40px;
+            transform: scaleY(1.2);
+        }
+
+        /* --- BOTONES ESTILO IMAGEN 1 --- */
+        .btn {
+            padding: 25px 50px;
+            font-family: 'Press Start 2P';
+            font-size: 20px;
+            border-radius: 10px;
+            cursor: pointer;
+            border: 6px solid #000;
+            margin: 10px;
+            transition: 0.2s;
+        }
+        .juega { background: #006400; color: #fff; box-shadow: 0 8px 0 #003300; }
+        .muere { background: #8b0000; color: #fff; box-shadow: 0 8px 0 #4d0000; }
+        .btn:hover { transform: translateY(-5px); filter: brightness(1.2); }
+
+        /* --- BARRA DE VIDA (Imagen 2) --- */
+        .life-container {
+            position: absolute;
+            top: 30px; right: 60px;
+            display: flex; align-items: center;
+        }
+        .life-bar {
+            width: 250px; height: 35px;
+            background: #1a0000;
+            border: 5px solid #8b0000;
+            display: flex; padding: 3px;
+            box-shadow: 0 0 15px #f00;
+        }
+        .life-unit { flex: 1; background: #ff0000; margin: 2px; border-bottom: 5px solid #800; }
+        .life-unit.lost { background: #333; border-color: #111; }
+        .heart-icon { font-size: 40px; margin-left: 15px; color: #ff0000; text-shadow: 0 0 10px #f00; }
+
+        /* --- PUERTAS DETALLADAS --- */
+        .doors-wrap { display: flex; gap: 40px; }
+        .door-frame {
+            width: 160px; height: 260px;
+            padding: 10px; background: #111;
+            border: 4px solid #333;
+            cursor: pointer;
+        }
+        .door-inner {
+            width: 100%; height: 100%;
+            border: 6px solid rgba(0,0,0,0.5);
+            position: relative;
+            display: flex; flex-direction: column; justify-content: space-around; align-items: center;
+        }
+        .door-inner::after { content: ''; position: absolute; right: 15px; top: 50%; width: 18px; height: 18px; background: #111; border-radius: 50%; border: 3px solid #000; }
+
+        .d-blue { background: #2a2aff; box-shadow: inset 0 0 40px #000, 0 0 20px #2a2aff; }
+        .d-green { background: #2aff2a; box-shadow: inset 0 0 40px #000, 0 0 20px #2aff2a; }
+        .d-pink { background: #ff2aff; box-shadow: inset 0 0 40px #000, 0 0 20px #ff2aff; }
+
+        .panel-deco { width: 70%; height: 30%; border: 4px solid rgba(0,0,0,0.3); }
+
+        /* --- SCREAMER (Imagen 3) --- */
+        #screamer {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: #000; z-index: 1000; display: none;
+            justify-content: center; align-items: center;
+        }
+        .monster-draw {
+            width: 100%; height: 100%;
+            background: radial-gradient(circle, #ff0000 5%, #440000 20%, #000000 60%);
+            animation: flash-red 0.05s infinite;
+            display: flex; justify-content: center; align-items: center;
+        }
+        /* Dibujo del monstruo con sombras */
+        .face-shape {
+            width: 600px; height: 600px;
+            background: url('https://www.transparenttextures.com/patterns/asfalt-dark.png');
+            filter: invert(1) brightness(2) contrast(5);
+            mask-image: radial-gradient(circle, black 10%, transparent 70%);
+            display: flex; flex-direction: column; align-items: center;
+        }
+        .eyes { display: flex; gap: 100px; margin-top: 150px; }
+        .eye { width: 80px; height: 80px; background: #f00; border-radius: 50%; box-shadow: 0 0 50px #f00; animation: pupil 0.1s infinite; }
+        .mouth { width: 200px; height: 120px; background: #000; margin-top: 50px; border-radius: 50% 50% 20% 20%; border: 5px solid #500; }
+
+        @keyframes flash-red { 0% { background: #000; } 50% { background: #200; } 100% { background: #000; } }
+        @keyframes pupil { 0% { transform: scale(1); } 100% { transform: scale(1.5); } }
+
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    <div class="curtain curtain-left"></div>
+    <div class="curtain curtain-right"></div>
+
+    <div id="menu" class="screen active">
+        <div class="title-main">PUERTA<br><span style="font-size:30px; color:#fff">DE LA</span><br>MUERTE</div>
+        <div style="display:flex">
+            <div class="btn juega" onclick="initGame()">JUEGA</div>
+            <div class="btn muere" onclick="window.close()">MUERE</div>
+        </div>
+    </div>
+
+    <div id="game" class="screen">
+        <div class="life-container">
+            <div class="life-bar" id="lbar"></div>
+            <div class="heart-icon">❤</div>
+        </div>
+        <div style="color:#ffff00; margin-bottom: 20px;">PUNTOS: <span id="pts">0</span>/3</div>
+        <div class="doors-wrap">
+            <div class="door-frame" onclick="pick(0)"><div class="door-inner d-blue"><div class="panel-deco"></div><div class="panel-deco"></div></div></div>
+            <div class="door-frame" onclick="pick(1)"><div class="door-inner d-green"><div class="panel-deco"></div><div class="panel-deco"></div></div></div>
+            <div class="door-frame" onclick="pick(2)"><div class="door-inner d-pink"><div class="panel-deco"></div><div class="panel-deco"></div></div></div>
+        </div>
+    </div>
+
+    <div id="screamer">
+        <div class="monster-draw">
+            <div class="face-shape">
+                <div class="eyes"><div class="eye"></div><div class="eye"></div></div>
+                <div class="mouth"></div>
+                <h1 style="color:#ff0000; font-size:40px; margin-top:20px;">TE ENCONTRÉ</h1>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    let lives = 6;
+    let score = 0;
+    let target = 0;
+    let audioCtx;
+
+    function initGame() {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        document.getElementById('menu').classList.remove('active');
+        document.getElementById('game').classList.add('active');
+        renderLives();
+        resetDoors();
+        playAmbience();
+    }
+
+    function renderLives() {
+        const bar = document.getElementById('lbar');
+        bar.innerHTML = '';
+        for(let i=0; i<6; i++) {
+            const unit = document.createElement('div');
+            unit.className = 'life-unit' + (i >= lives ? ' lost' : '');
+            bar.appendChild(unit);
+        }
+    }
+
+    function playAmbience() {
+        const osc = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        osc.type = 'brownian'; // Sonido profundo
+        osc.frequency.setValueAtTime(40, audioCtx.currentTime);
+        g.gain.value = 0.05;
+        osc.connect(g).connect(audioCtx.destination);
+        osc.start();
+    }
+
+    function pick(id) {
+        if(id === target) {
+            score++;
+            document.getElementById('pts').innerText = score;
+            if(score >= 3) { alert("HAS ESCAPADO..."); location.reload(); }
+            else { resetDoors(); }
+        } else {
+            lives--;
+            renderLives();
+            showScreamer();
+        }
+    }
+
+    function resetDoors() {
+        target = Math.floor(Math.random() * 3);
+    }
+
+    function showScreamer() {
+        const s = document.getElementById('screamer');
+        s.style.display = 'flex';
+        
+        // SONIDO SATURADO EXTREMO
+        const duration = 1.5;
+        const osc = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        const b = audioCtx.createBiquadFilter();
+
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(150, audioCtx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(40, audioCtx.currentTime + duration);
+
+        b.type = 'lowshelf';
+        b.frequency.value = 1000;
+        b.gain.value = 25; // Saturación de bajos
+
+        g.gain.setValueAtTime(3.0, audioCtx.currentTime); // VOLUMEN SATURADO
+        g.gain.linearRampToValueAtTime(0.0, audioCtx.currentTime + duration);
+
+        osc.connect(b).connect(g).connect(audioCtx.destination);
+        osc.start();
+
+        setTimeout(() => {
+            s.style.display = 'none';
+            if(lives <= 0) { alert("MUERTE DEFINITIVA"); location.reload(); }
+            else { resetDoors(); }
+        }, 1200);
+    }
+</script>
+</body>
+</html>
